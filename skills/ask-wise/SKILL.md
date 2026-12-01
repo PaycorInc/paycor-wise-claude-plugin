@@ -193,11 +193,18 @@ user can answer it there**.
    `get_wise_decision_result` with `requestId` set to the paused result's
    `structuredContent.requestId`, then treat its result exactly like an `ask_wise` result (the
    same rules above apply). If it is `decision_required` again, follow these steps for the new card.
-4. Any other next message from the user after a `decision_required` result (one that does not report
-   the decision as in step 3) goes straight to `ask_wise`: their message as the current request and
-   `pendingRequestId` set to the paused result's `structuredContent.requestId`. Do this right away.
-   Do not call `get_wise_decision_result` or read the card first, and do not deliberate over whether
-   the card is still open. The server works it out:
+4. If the user's next message after a `decision_required` result does not report the decision as in
+   step 3, decide first whether it is about Paycor. Only a message about Paycor goes to WISE:
+
+   | The user's next message | What you do |
+   |---|---|
+   | Is about the pending request: changes it, cancels it or asks about it ("make it 555-0101 instead") | Call `ask_wise` right away with the message as the current request and `pendingRequestId` set to the paused result's `structuredContent.requestId` |
+   | Is another Paycor question (HR, payroll, benefits, time, employees, a Paycor task) | The same: `ask_wise` with `pendingRequestId` |
+   | Is about anything else | **Do not call WISE.** Answer it yourself. The request stays open until the user decides on the card, and expires after 7 days |
+   | Unclear | Do not call WISE. Ask the user whether it is for WISE |
+
+   When you call `ask_wise` with `pendingRequestId`, do not call `get_wise_decision_result` or read
+   the card first, and do not deliberate over whether the card is still open. The server works it out:
    - **Card still open** → the pending request is declined (never approved this way), the card turns
      to "Denied", and WISE answers the message. This matches WISE on the web, where typing a message
      while a card is open declines it.
@@ -207,21 +214,30 @@ user can answer it there**.
 
 ### Without the card (the note says this app cannot show WISE's decision card)
 
-The user decides in chat instead, and you relay their answer.
+The user decides in Claude's prompt (`AskUserQuestion`) instead, and you relay the option they chose.
+Text the user types, in chat or in the prompt's free-text option, never approves a change or chooses
+report columns.
 
 1. Before writing anything else, ask the user with `AskUserQuestion` built from the note: its question
    and its options exactly as listed. If `AskUserQuestion` is not loaded, discover it first (`ToolSearch`
-   with `"select:AskUserQuestion"`), as in company selection. Ask in plain text only if it is confirmed
-   unavailable.
-2. Once the user has answered in this turn, call `submit_wise_decision` with the ticket from the note and
-   the decision the note maps their answer to. Never pick an option for the user, never submit before
-   they answered, and never reuse an earlier answer for a new decision.
-3. If the user instead changes the request, abandons it or asks something else, call `ask_wise` with
-   their reply and `pendingRequestId` set to the requestId the note gives, instead of
-   submitting. That declines the pending request and WISE answers the reply.
-4. Treat the `submit_wise_decision` result exactly like an `ask_wise` result. If it is
+   with `"select:AskUserQuestion"`), as in company selection.
+2. Once the user has chosen an option in that prompt, call `submit_wise_decision` with the ticket from
+   the note and the decision the note maps that option to. Never pick an option for the user, never
+   submit before they chose, and never reuse an earlier answer for a new decision.
+3. **If `AskUserQuestion` is confirmed unavailable,** never ask for an approval or a column change in
+   plain text. Call `submit_wise_decision` with the ticket and the decline the note names
+   (`{"type":"reject"}` for an approval, `{"type":"cancel"}` for a column change), with no user text.
+   Then tell the user the change was not made, and that they can make it in Paycor, or in Claude
+   Desktop, Cowork or claude.ai, where WISE's card is shown. The same applies when a report's fields
+   don't fit the prompt's options: cancel instead of listing them. WISE's own questions are not
+   approvals: those may be asked in plain text, as the note says.
+4. If the user instead writes a message, follow step 4 of the card flow above: only a message about
+   Paycor (this request, or another Paycor question) goes to `ask_wise`, with `pendingRequestId` set to
+   the requestId the note gives, instead of submitting. That declines the pending request and WISE
+   answers the message. A message about anything else is not sent to WISE.
+5. Treat the `submit_wise_decision` result exactly like an `ask_wise` result. If it is
    `decision_required` again, start over at step 1 for the new decision.
-5. Never say the change was made until a result says so.
+6. Never say the change was made until a result says so.
 
 ## Errors
 

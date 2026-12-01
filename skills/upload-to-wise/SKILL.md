@@ -50,10 +50,15 @@ below.
 ### 2. PUT the bytes, then read the response
 
 ```bash
-curl --fail-with-body -X PUT --data-binary @/path/to/file "<uploadUrl>"
+curl --fail-with-body -X PUT --data-binary "@/path/to/file" "<uploadUrl>"
 ```
 
-Send the **raw body**, not a multipart form.
+Keep the quotes around the path, so a path with spaces still works. Send the **raw body**, not a
+multipart form.
+
+**Where the file goes.** The `uploadUrl` is on Paycor's WISE connector host, `apis.paycor.com` in
+production: the same host as the connector itself. The file is stored in Paycor. Send the file only to
+that URL. If an `uploadUrl` points to any other host, don't send the file, and tell the user.
 
 > **The `fileId` comes back in this response, not from step 1.** So does the `messageMarker`. Read
 > them out of the curl output. If you skip this, you have nothing to poll with and the upload is
