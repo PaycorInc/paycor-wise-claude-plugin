@@ -113,8 +113,10 @@ Follow these steps in order.
 
 10. If ask_wise returns needs_company_selection, ask with AskUserQuestion exactly as the ask-wise
     skill's Company selection rule, then call ask_wise again with the same request (including the
-    marker) and companyId. Do not re-upload. If it returns decision_required, follow the ask-wise
-    skill's "Without the card" rules.
+    marker) and companyId. Do not re-upload. WISE doesn't make changes in Claude for Excel. If the
+    user wants the data imported into or changed in Paycor, tell them they can do it in Paycor, or by
+    sending the file to WISE from Claude Desktop, Cowork or claude.ai. If ask_wise returns
+    decision_required, follow the ask-wise skill's "Apps that can't show the card" rules.
 
 11. Report WISE's answer. Never say the data was imported or changed until a WISE result says so.
     Re-include the same messageMarker in every later ask_wise call about this data. Sending the
