@@ -81,12 +81,11 @@ stays valid for a while afterwards and refreshes silently, so you should rarely 
 
 | Tool | Visible to Claude | What it does |
 |---|---|---|
-| `ask_wise` | Yes | Sends your current request to WISE and returns the answer. WISE makes a change (e.g. updating employee information) only when you ask for it. Before any delete, or any other change, WISE always pauses for your approval — on WISE's approval card or, in apps that cannot show the card, in Claude's own confirmation prompt — and never makes such a change without it. If your account has access to more than one company, `ask_wise` asks which one you mean before answering. |
+| `ask_wise` | Yes | Sends your current request to WISE and returns the answer. WISE makes a change (e.g. updating employee information) only when you ask for it. Before any delete, or any other change, WISE always pauses for your approval on WISE's approval card, and never makes such a change without it. In apps that can't show the card (the Claude for Microsoft 365 add-ins, such as Claude for Excel, and Claude Code), WISE makes no changes: it answers your questions and reads data, and tells you that you can make the change in Paycor, or in Claude Desktop, Cowork or claude.ai. If your account has access to more than one company, `ask_wise` asks which one you mean before answering. |
 | `create_wise_upload_ticket`, `upload_wise_file`, `get_wise_file_status` | Yes | Upload a document you want filed in your Paycor records. |
 | `upload_wise_workbook` | Yes (only in the Claude for Microsoft 365 add-ins, used in Claude for Excel) | Sends the sheets or range you choose from the open workbook to WISE. |
 | `get_wise_workbook_status` | Yes (only in the Claude for Microsoft 365 add-ins, used in Claude for Excel) | Checks whether a workbook sent to WISE is ready. |
-| `get_wise_decision_result` | Yes | Reads WISE's reply after you decided on the approval card. |
-| `submit_wise_decision` | Yes (only in Claude apps that can't show the card: the Claude for Microsoft 365 add-ins, such as Claude for Excel, and Claude Code) | Supports decisions where the card can't be shown: submits the option you chose in Claude's prompt, or declines the change when the prompt can't be shown. A typed reply never approves a change. |
+| `get_wise_decision_result` | Yes (not in the Claude for Microsoft 365 add-ins or Claude Code, which can't show the card) | Reads WISE's reply after you decided on the approval card. |
 | `resolve_wise_decision` | No (used by the approval card only) | Supports the decision card: submits your Approve/Deny or answer click. |
 | `get_wise_decision_status` | No (used by the approval card only) | Supports the decision card: shows whether a card was already decided when it is shown again. |
 
@@ -115,4 +114,4 @@ it happened, and whether sign-in had succeeded.
 
 ## Version
 
-0.5.0 — see [CHANGELOG.md](CHANGELOG.md).
+0.5.1 — see [CHANGELOG.md](CHANGELOG.md).
