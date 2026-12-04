@@ -172,10 +172,10 @@ copy is for the host to display, not an invitation to output the same rows a sec
 ## Decisions (`decision_required`)
 
 Some requests change data (deleting an asset, editing report columns) or need an answer only the user
-can give. For those, WISE pauses and `structuredContent.status` is `"decision_required"`. The note in the
-result says which of the two flows below applies.
+can give. For those, WISE pauses and `structuredContent.status` is `"decision_required"`. The user
+decides on WISE's decision card. WISE offers changes only in apps that show the card.
 
-### With the decision card (the note says a decision card is shown)
+### The decision card
 
 The WISE view shows the user a decision card (Approve/Deny, a column list, or questions), and **only the
 user can answer it there**.
@@ -212,32 +212,18 @@ user can answer it there**.
 5. Never tell the user a change is still waiting for approval, or that it was not made, unless a
    result in this turn says so.
 
-### Without the card (the note says this app cannot show WISE's decision card)
+### Apps that can't show the card
 
-The user decides in Claude's prompt (`AskUserQuestion`) instead, and you relay the option they chose.
-Text the user types, in chat or in the prompt's free-text option, never approves a change or chooses
-report columns.
+In the Claude for Microsoft 365 add-ins (such as Claude for Excel) and in Claude Code, WISE's decision
+card can't be shown, so WISE makes no changes there: it answers questions and reads data. When the user
+asks for a change, tell them it can't be made here and that they can make it in Paycor, or in Claude
+Desktop, Cowork or claude.ai. Never ask the user to approve a change in chat, and never say a change was
+made.
 
-1. Before writing anything else, ask the user with `AskUserQuestion` built from the note: its question
-   and its options exactly as listed. If `AskUserQuestion` is not loaded, discover it first (`ToolSearch`
-   with `"select:AskUserQuestion"`), as in company selection.
-2. Once the user has chosen an option in that prompt, call `submit_wise_decision` with the ticket from
-   the note and the decision the note maps that option to. Never pick an option for the user, never
-   submit before they chose, and never reuse an earlier answer for a new decision.
-3. **If `AskUserQuestion` is confirmed unavailable,** never ask for an approval or a column change in
-   plain text. Call `submit_wise_decision` with the ticket and the decline the note names
-   (`{"type":"reject"}` for an approval, `{"type":"cancel"}` for a column change), with no user text.
-   Then tell the user the change was not made, and that they can make it in Paycor, or in Claude
-   Desktop, Cowork or claude.ai, where WISE's card is shown. The same applies when a report's fields
-   don't fit the prompt's options: cancel instead of listing them. WISE's own questions are not
-   approvals: those may be asked in plain text, as the note says.
-4. If the user instead writes a message, follow step 4 of the card flow above: only a message about
-   Paycor (this request, or another Paycor question) goes to `ask_wise`, with `pendingRequestId` set to
-   the requestId the note gives, instead of submitting. That declines the pending request and WISE
-   answers the message. A message about anything else is not sent to WISE.
-5. Treat the `submit_wise_decision` result exactly like an `ask_wise` result. If it is
-   `decision_required` again, start over at step 1 for the new decision.
-6. Never say the change was made until a result says so.
+If a result in these apps still has status `decision_required`, its note says the change was not made.
+Tell the user that, and where they can make it, and do not retry the request. If the user's next message
+is about Paycor, call `ask_wise` with `pendingRequestId` set to the requestId the note gives, as in step
+4 above: that declines the request (it is never approved) and WISE answers the message.
 
 ## Errors
 
